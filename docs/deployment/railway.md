@@ -48,6 +48,7 @@ Optional variables:
 | `HOST` | `0.0.0.0` | Bind address when `JIRA_MCP_LISTEN_ADDR` is unset. |
 | `PORT` | `8080` | Bind port when `JIRA_MCP_LISTEN_ADDR` is unset. Railway injects it automatically. |
 | `JIRA_MCP_RATE_LIMIT_RPS` | `20` | Per-client request limit for `/mcp` (burst is 2x, keyed by `X-Forwarded-For`/remote address). `0` disables limiting. |
+| `JIRA_MCP_AGILE_OAUTH_SCOPES` | `false` | Request the additional Jira Software scopes listed in the README for MCP clients. Browser console login is unaffected. |
 | `JIRA_MCP_ATLASSIAN_AUTH_URL` | `https://auth.atlassian.com` | Override only for tests. |
 | `JIRA_MCP_ATLASSIAN_API_URL` | `https://api.atlassian.com` | Override only for tests. |
 

@@ -34,7 +34,11 @@ func (c *Client) UploadAttachment(key, filename string, data []byte) (*Attachmen
 	if err := c.authenticate(req); err != nil {
 		return nil, err
 	}
-	resp, err := c.http.Do(req)
+	uploadClient := *c.http
+	uploadClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+	resp, err := uploadClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

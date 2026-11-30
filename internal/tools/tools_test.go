@@ -10,6 +10,16 @@ import (
 	"jira-mcp/internal/jira"
 )
 
+func TestEmptySearchPageWithCursor(t *testing.T) {
+	text := formatSearchResult(&jira.SearchResult{NextPageToken: "continue"})
+	if !strings.Contains(text, `page_token="continue"`) {
+		t.Fatal(text)
+	}
+	if got := formatSearchResult(&jira.SearchResult{}); got != "Nenhuma issue encontrada para essa consulta JQL." {
+		t.Fatal(got)
+	}
+}
+
 func TestSearchOffsetAndRequestedFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("startAt") != "25" {

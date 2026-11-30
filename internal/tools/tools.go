@@ -1929,7 +1929,7 @@ func offsetSchema() map[string]any {
 }
 func formatSearchResult(result *jira.SearchResult, requested ...string) string {
 	var sb strings.Builder
-	if len(result.Issues) == 0 {
+	if len(result.Issues) == 0 && result.NextPageToken == "" {
 		return "Nenhuma issue encontrada para essa consulta JQL."
 	}
 	fmt.Fprintf(&sb, "%d issue(s) encontrada(s):\n", len(result.Issues))

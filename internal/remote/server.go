@@ -38,6 +38,7 @@ type Config struct {
 	AtlassianKey     string
 	AtlassianAuthURL string
 	AtlassianAPIURL  string
+	AgileOAuthScopes bool
 	Store            Store
 	Audit            audit.Store
 	EncryptionKey    []byte
@@ -345,7 +346,11 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid authorization request", 400)
 		return
 	}
-	if !s.validClient(r.Context(), req.ClientID, req.RedirectURI) {
+	var client struct {
+		RedirectURIs []string `json:"redirect_uris"`
+		Browser      bool     `json:"browser"`
+	}
+	if req.ClientID == "" || s.cfg.Store.Get(r.Context(), "mcp:client:"+req.ClientID, &client) != nil || !contains(client.RedirectURIs, req.RedirectURI) {
 		http.Error(w, "unregistered client", 400)
 		return
 	}
@@ -358,7 +363,11 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	params := url.Values{"audience": {"api.atlassian.com"}, "client_id": {s.cfg.AtlassianID}, "scope": {"read:jira-work write:jira-work read:jira-user write:sprint:jira-software write:board-scope:jira-software read:issue:jira-software read:board-scope:jira-software read:sprint:jira-software read:issue-details:jira read:jql:jira offline_access"}, "redirect_uri": {strings.TrimRight(s.cfg.PublicURL, "/") + "/oauth/callback"}, "state": {externalState}, "response_type": {"code"}, "prompt": {"consent"}}
+	scope := "read:jira-work write:jira-work read:jira-user offline_access"
+	if s.cfg.AgileOAuthScopes && !client.Browser {
+		scope += " write:sprint:jira-software write:board-scope:jira-software read:issue:jira-software read:board-scope:jira-software read:sprint:jira-software read:issue-details:jira read:jql:jira"
+	}
+	params := url.Values{"audience": {"api.atlassian.com"}, "client_id": {s.cfg.AtlassianID}, "scope": {scope}, "redirect_uri": {strings.TrimRight(s.cfg.PublicURL, "/") + "/oauth/callback"}, "state": {externalState}, "response_type": {"code"}, "prompt": {"consent"}}
 	http.Redirect(w, r, strings.TrimRight(s.cfg.AtlassianAuthURL, "/")+"/authorize?"+params.Encode(), http.StatusFound)
 }
 
@@ -572,19 +581,6 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"access_token": accessToken, "token_type": "Bearer", "expires_in": int(tokenTTL.Seconds()), "scope": "mcp"})
-}
-
-func (s *Server) validClient(ctx context.Context, id, redirectURI string) bool {
-	if id == "" {
-		return false
-	}
-	var value struct {
-		RedirectURIs []string `json:"redirect_uris"`
-	}
-	if s.cfg.Store.Get(ctx, "mcp:client:"+id, &value) == nil {
-		return contains(value.RedirectURIs, redirectURI)
-	}
-	return false
 }
 
 func randomToken(bytes int) (string, error) {

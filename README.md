@@ -53,7 +53,7 @@ Landing page e documentação: [docs-site](docs-site/README.md).
 
 `jira_search` retorna texto e `structuredContent` com as issues e os campos selecionados. No Cloud, passe `nextPageToken` como `page_token`; no Data Center, passe `next_start_at` como `start_at`. Boards e sprints também aceitam `start_at`.
 
-No modo remoto, habilite no aplicativo Atlassian os escopos `write:sprint:jira-software`, `write:board-scope:jira-software` e `read:issue:jira-software` para mover issues e consultar o destino. Para consultar páginas de boards e sprints, habilite também `read:board-scope:jira-software`, `read:sprint:jira-software`, `read:issue-details:jira` e `read:jql:jira`. Reconecte para conceder os novos escopos.
+No MCP remoto, os escopos Agile são opcionais. Para habilitá-los, configure no aplicativo Atlassian `write:sprint:jira-software`, `write:board-scope:jira-software`, `read:issue:jira-software`, `read:board-scope:jira-software`, `read:sprint:jira-software`, `read:issue-details:jira` e `read:jql:jira`. Defina `JIRA_MCP_AGILE_OAUTH_SCOPES=true` no servidor, reinicie e reconecte o cliente MCP. Sem essa opção, o consentimento permanece o anterior. O login do console web sempre usa os escopos anteriores.
 
 `jira_get_issue` solicita todos os campos por padrão, incluindo `customfield_*`.
 Para atualizar campos customizados, use `fields` com o nome API do campo ou o mapa

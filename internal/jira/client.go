@@ -1417,7 +1417,7 @@ func (c *Client) DownloadAttachment(attachment Attachment, limit int64) ([]byte,
 	}
 	resp, err := readWithRetry(&downloadClient, req, true)
 	if err != nil {
-		return nil, "", fmt.Errorf("não foi possível baixar o anexo do Jira")
+		return nil, "", &downloadTransportError{cause: err}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
@@ -1437,6 +1437,13 @@ func (c *Client) DownloadAttachment(attachment Attachment, limit int64) ([]byte,
 }
 
 var ErrAttachmentTooLarge = errors.New("anexo excede o limite de download")
+
+// Keep the underlying network error available for audit classification, but
+// never include the attachment URL in the message returned to the MCP client.
+type downloadTransportError struct{ cause error }
+
+func (e *downloadTransportError) Error() string { return "não foi possível baixar o anexo do Jira" }
+func (e *downloadTransportError) Unwrap() error { return e.cause }
 
 func sameAttachmentOrigin(base, target *url.URL) bool {
 	return target.User == nil && target.Scheme == base.Scheme && strings.EqualFold(target.Host, base.Host)

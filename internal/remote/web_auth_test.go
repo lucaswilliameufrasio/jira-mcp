@@ -24,6 +24,40 @@ func browserTestServer(t *testing.T) (*Server, *memoryStore) {
 	return server, store
 }
 
+func TestAuthorizeAgileScopesOnlyForOptedInMCP(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		enabled, browser bool
+	}{
+		{"default MCP", false, false}, {"enabled MCP", true, false}, {"default console", false, true}, {"enabled console", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server, store := browserTestServer(t)
+			server.cfg.AgileOAuthScopes = tc.enabled
+			const redirect = "https://client.example.test/callback"
+			err := store.Put(t.Context(), "mcp:client:test", map[string]any{"redirect_uris": []string{redirect}, "browser": tc.browser}, time.Minute)
+			if err != nil {
+				t.Fatal(err)
+			}
+			query := url.Values{"response_type": {"code"}, "redirect_uri": {redirect}, "client_id": {"test"}, "code_challenge": {"fixture"}, "code_challenge_method": {"S256"}}
+			response := httptest.NewRecorder()
+			server.ServeHTTP(response, httptest.NewRequest("GET", "/oauth/authorize?"+query.Encode(), nil))
+			location, err := response.Result().Location()
+			if response.Code != http.StatusFound || err != nil {
+				t.Fatalf("authorize: %d, %v", response.Code, err)
+			}
+			scope := location.Query().Get("scope")
+			if tc.enabled && !tc.browser {
+				if !strings.Contains(scope, "write:sprint:jira-software") {
+					t.Fatal(scope)
+				}
+			} else if scope != "read:jira-work write:jira-work read:jira-user offline_access" {
+				t.Fatal(scope)
+			}
+		})
+	}
+}
+
 func beginBrowserLogin(t *testing.T, server *Server, store *memoryStore, userID string) (*http.Cookie, string) {
 	t.Helper()
 	response := httptest.NewRecorder()
