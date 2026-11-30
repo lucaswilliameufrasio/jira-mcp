@@ -2,11 +2,41 @@
 
 All notable changes to Jira MCP will be documented in this file.
 
+## [1.3.0] - 2026-11-30
+
+### Bug Fixes
+
+- *(tools)* Address attachment, consent and pagination review findings
+
+
+### Features
+
+- *(tools)* Expand Jira search and planning workflows
+
+
+### Other
+
+- Merge pull request #24 from lucaswilliameufrasio/feat/search-and-planning
+
+Expand Jira search and planning workflows
+
 ## [1.2.0] - 2026-11-24
+
+### Chores
+
+- *(release)* Prepare for v1.2.0
+
 
 ### Features
 
 - *(attachments)* Add binary attachment downloads
+
+
+### Other
+
+- Merge pull request #23 from lucaswilliameufrasio/release/v1.2.0
+
+Release v1.2.0
 
 ## [1.1.0] - 2026-11-11
 
