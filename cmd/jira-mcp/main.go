@@ -301,7 +301,15 @@ func runRemote() error {
 		}
 		rateLimit = max(0, parsed)
 	}
+	var agileOAuthScopes bool
+	if raw := strings.TrimSpace(os.Getenv("JIRA_MCP_AGILE_OAUTH_SCOPES")); raw != "" {
+		agileOAuthScopes, err = strconv.ParseBool(raw)
+		if err != nil {
+			return errors.New("JIRA_MCP_AGILE_OAUTH_SCOPES must be a boolean")
+		}
+	}
 	server, err := remote.New(remote.Config{
+		AgileOAuthScopes: agileOAuthScopes,
 		PublicURL:        strings.TrimSpace(os.Getenv("JIRA_MCP_PUBLIC_URL")),
 		AtlassianID:      strings.TrimSpace(os.Getenv("JIRA_MCP_ATLASSIAN_CLIENT_ID")),
 		AtlassianKey:     strings.TrimSpace(os.Getenv("JIRA_MCP_ATLASSIAN_CLIENT_SECRET")),
