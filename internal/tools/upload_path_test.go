@@ -289,6 +289,9 @@ func TestUploadToolTellsAgentWhereToPutFiles(t *testing.T) {
 				if tool.Name != "jira_upload_attachment" {
 					continue
 				}
+				if recommendsPath := strings.Contains(tool.Description, "prefira"); recommendsPath != (len(tc.dirs) > 0) {
+					t.Errorf("tool description recommends path = %v: %q", recommendsPath, tool.Description)
+				}
 				properties := tool.InputSchema.(map[string]any)["properties"].(map[string]any)
 				description := properties["path"].(map[string]any)["description"].(string)
 				for _, want := range tc.want {

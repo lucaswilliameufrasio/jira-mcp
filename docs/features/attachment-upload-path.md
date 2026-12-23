@@ -40,8 +40,9 @@ Fonte: pedido do usuário, 2026-12-23.
 - **A mesma mensagem para arquivo inexistente e fora das pastas**, para que a tool
   não sirva para descobrir quais arquivos existem na máquina.
 - **Leitura por `os.Root`**, comparando o arquivo conferido com o arquivo aberto.
-  Assim uma troca por link simbólico entre a conferência e a leitura não escapa da
-  pasta. O tamanho é limitado de novo durante a leitura.
+  Assim uma troca do arquivo por link simbólico entre a conferência e a leitura não
+  escapa da pasta. Substituir a própria pasta permitida não é coberto: quem pode
+  fazer isso já pode colocar qualquer arquivo nela. O tamanho é limitado de novo durante a leitura.
 - **A descrição da tool informa as pastas liberadas** e orienta copiar para lá só o
   arquivo pedido pelo usuário. A orientação chega a qualquer cliente MCP com o
   valor configurado, o que uma skill estática não faria. O erro de pasta repete a
