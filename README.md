@@ -34,7 +34,7 @@ Landing page e documentação: [docs-site](docs-site/README.md).
 | `jira_list_issue_link_types` | Tipos de vínculo configurados, com descrições nas duas direções |
 | `jira_list_issue_links` | Lista relações da issue |
 | `jira_create_issue_link`, `jira_update_issue_link`, `jira_delete_issue_link` | Gerenciam vínculos direcionais |
-| `jira_upload_attachment` | Anexa bytes Base64 (`data`) à issue, com `filename`, até 15 MiB |
+| `jira_upload_attachment` | Anexa um arquivo de até 15 MiB, por caminho local (`path`) ou Base64 (`data` com `filename`) |
 | `jira_move_issue` | Move para `destination: sprint` com `sprint_id` ou `destination: backlog` |
 | `jira_get_issue_changelog` | Histórico paginado com filtro opcional `field` por nome ou ID |
 | `jira_list_projects` | Lista projetos visíveis |
@@ -163,6 +163,10 @@ um filtro por conta ou site Jira.
   - Para anexos acima de 15 MiB, baixe diretamente pela issue no Jira.
   - Se a conexão usa uma lista de ferramentas permitidas, inclua
     `jira_download_attachment` nela e reconecte o cliente.
+- **Envio de anexos**: `jira_upload_attachment` recebe exatamente um entre
+  `path` e `data`. Com `path`, o próprio servidor lê o arquivo, por exemplo
+  `{"issue_key":"ABC-123","path":"/home/voce/anexos-jira/tela.png"}`, e
+  `filename` é opcional. Veja como [liberar uma pasta](#pastas-para-envio-de-anexos).
 
 Suporta tanto **Jira Cloud** (API v3, ADF para descrições/comentários, paginação
 via `nextPageToken` — a Atlassian removeu o endpoint de busca clássico em 2025)
@@ -307,6 +311,31 @@ export JIRA_BASE_URL="https://jira.suaempresa.com"
 export JIRA_DEPLOYMENT="server"
 export JIRA_PERSONAL_ACCESS_TOKEN="seu-pat"
 ```
+
+### Pastas para envio de anexos
+
+Por padrão, `jira_upload_attachment` recusa `path`. Para liberar, informe no
+servidor local as pastas que ele pode ler, em caminhos absolutos separados por
+`:` (`;` no Windows):
+
+```bash
+export JIRA_MCP_UPLOAD_DIRS="$HOME/anexos-jira"
+```
+
+Em um arquivo de configuração de cliente MCP, escreva o caminho completo: `~` e
+`$HOME` podem não ser expandidos. Reinicie o cliente depois de alterar.
+
+- A descrição da tool informa ao agente as pastas liberadas e pede que ele copie
+  o arquivo para uma delas antes de enviar. Não é preciso instalar uma skill.
+- O servidor não apaga o arquivo depois do envio.
+- O caminho real é conferido, então `..` e links simbólicos não saem da pasta.
+- São aceitos png, jpg/jpeg, gif, webp, pdf, txt, log, md, csv e json, até 15 MiB.
+- Arquivos e pastas ocultos, diretórios e arquivos especiais são recusados.
+- O modo remoto sempre recusa `path`, mesmo com a variável definida.
+
+O texto de uma issue pode tentar induzir o agente a anexar uma credencial. Use
+uma pasta dedicada a anexos, nunca a home ou a raiz de um projeto: o tipo é
+conferido pela extensão, não pelo conteúdo.
 
 ### Servidor remoto multiusuário
 
