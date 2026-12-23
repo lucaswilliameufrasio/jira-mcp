@@ -270,3 +270,35 @@ func TestParseUploadDirs(t *testing.T) {
 		}
 	}
 }
+
+func TestUploadToolTellsAgentWhereToPutFiles(t *testing.T) {
+	first, second := t.TempDir(), t.TempDir()
+	for name, tc := range map[string]struct {
+		dirs []string
+		want []string
+	}{
+		"configured":     {[]string{first, second}, []string{first, second, "copie"}},
+		"not configured": {nil, []string{"Desativado", UploadDirsEnv}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			listed, err := newUploadFixture(t, tc.dirs...).session.ListTools(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tool := range listed.Tools {
+				if tool.Name != "jira_upload_attachment" {
+					continue
+				}
+				properties := tool.InputSchema.(map[string]any)["properties"].(map[string]any)
+				description := properties["path"].(map[string]any)["description"].(string)
+				for _, want := range tc.want {
+					if !strings.Contains(description, want) {
+						t.Errorf("description %q does not contain %q", description, want)
+					}
+				}
+				return
+			}
+			t.Fatal("jira_upload_attachment is not listed")
+		})
+	}
+}

@@ -38,6 +38,16 @@ func ParseUploadDirs(value string) ([]string, error) {
 	return dirs, nil
 }
 
+// uploadPathDescription tells the agent where to put a file before sending it,
+// so it does not have to find the configured directories by trial and error.
+func uploadPathDescription(dirs []string) string {
+	if len(dirs) == 0 {
+		return "Desativado neste servidor; use data. Para ativar no servidor local, o usuário define " + UploadDirsEnv + "."
+	}
+	return "Caminho absoluto de um arquivo em uma destas pastas: " + strings.Join(dirs, ", ") +
+		". Se o arquivo pedido pelo usuário estiver em outro lugar, copie só ele para uma delas antes de enviar. Tipos: png, jpg, gif, webp, pdf, txt, log, md, csv, json. Arquivos e pastas ocultos são recusados."
+}
+
 // readUploadFile returns the real base name and bytes of a file inside dirs.
 // Issue text can trick an agent into asking for credentials, so every check
 // runs on the resolved path and errors never include file content.
@@ -50,7 +60,7 @@ func readUploadFile(path string, dirs []string) (string, []byte, error) {
 	}
 	// Missing and forbidden files share one message so the tool cannot be used
 	// to discover which files exist elsewhere on the machine.
-	outside := fmt.Errorf("arquivo não encontrado ou fora das pastas permitidas (%s)", strings.Join(dirs, ", "))
+	outside := fmt.Errorf("arquivo não encontrado ou fora das pastas permitidas (%s); se o usuário pediu este anexo, copie o arquivo para uma delas e envie o novo caminho", strings.Join(dirs, ", "))
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return "", nil, outside

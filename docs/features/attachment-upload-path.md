@@ -42,6 +42,10 @@ Fonte: pedido do usuário, 2026-12-23.
 - **Leitura por `os.Root`**, comparando o arquivo conferido com o arquivo aberto.
   Assim uma troca por link simbólico entre a conferência e a leitura não escapa da
   pasta. O tamanho é limitado de novo durante a leitura.
+- **A descrição da tool informa as pastas liberadas** e orienta copiar para lá só o
+  arquivo pedido pelo usuário. A orientação chega a qualquer cliente MCP com o
+  valor configurado, o que uma skill estática não faria. O erro de pasta repete a
+  orientação. Fonte: pedido do usuário.
 - **`data` não muda**: continua sem restrição de tipo, pois não acessa o disco.
 
 ## Limites conhecidos

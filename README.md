@@ -325,6 +325,9 @@ export JIRA_MCP_UPLOAD_DIRS="$HOME/anexos-jira"
 Em um arquivo de configuração de cliente MCP, escreva o caminho completo: `~` e
 `$HOME` podem não ser expandidos. Reinicie o cliente depois de alterar.
 
+- A descrição da tool informa ao agente as pastas liberadas e pede que ele copie
+  o arquivo para uma delas antes de enviar. Não é preciso instalar uma skill.
+- O servidor não apaga o arquivo depois do envio.
 - O caminho real é conferido, então `..` e links simbólicos não saem da pasta.
 - São aceitos png, jpg/jpeg, gif, webp, pdf, txt, log, md, csv e json, até 15 MiB.
 - Arquivos e pastas ocultos, diretórios e arquivos especiais são recusados.
