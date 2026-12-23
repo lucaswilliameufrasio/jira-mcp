@@ -11,10 +11,10 @@ make test
 This runs unit tests, integration tests against real Valkey, E2E contract tests,
 and the documentation build.
 
-The development and release toolchain is Go 1.27.3 (`mise.toml`, `go.mod`,
+The development and release toolchain is Go 1.27.5 (`mise.toml`, `go.mod`,
 and the Docker build stage). The module's `go` directive remains 1.26.0; the
 toolchain patch update addresses the Go standard-library security advisories
-reported against 1.27.1. See the [Go release history](https://go.dev/doc/devel/release).
+reported against 1.27.4. See the [Go release history](https://go.dev/doc/devel/release).
 
 ## Operational console verification
 
