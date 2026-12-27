@@ -2,11 +2,53 @@
 
 All notable changes to Jira MCP will be documented in this file.
 
+## [1.4.0] - 2026-12-27
+
+### Bug Fixes
+
+- *(docs-site)* Upgrade astro to 7.5.2 for vite
+
+- *(tools)* Align upload guidance with enabled sources
+
+
+### Documentation
+
+- *(agents)* Find the existing business rule before coding
+
+
+### Features
+
+- *(tools)* Upload attachments by local path
+
+- *(tools)* Tell agents which folders accept uploads
+
+
+### Other
+
+- Merge pull request #26 from lucaswilliameufrasio/fix/vite-cve-2026-140097
+
+fix(docs-site): upgrade astro to 7.5.2 for vite (CVE-2026-140097)
+
+- Update Go toolchain to 1.27.5
+
+- Merge pull request #27 from lucaswilliameufrasio/chore/go-1.27.5
+
+build: update Go toolchain to 1.27.5
+
+- Merge pull request #28 from lucaswilliameufrasio/feat/upload-attachment-path
+
+feat(tools): upload attachments by local path
+
 ## [1.3.0] - 2026-11-30
 
 ### Bug Fixes
 
 - *(tools)* Address attachment, consent and pagination review findings
+
+
+### Chores
+
+- *(release)* Prepare for v1.3.0
 
 
 ### Features
@@ -19,6 +61,10 @@ All notable changes to Jira MCP will be documented in this file.
 - Merge pull request #24 from lucaswilliameufrasio/feat/search-and-planning
 
 Expand Jira search and planning workflows
+
+- Merge pull request #25 from lucaswilliameufrasio/release/v1.3.0
+
+Release v1.3.0
 
 ## [1.2.0] - 2026-11-24
 
