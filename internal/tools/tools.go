@@ -38,6 +38,10 @@ func contentTool(client *jira.Client, factory func(*jira.Client) mcp.ToolHandler
 // local directories jira_upload_attachment may read; multi-user servers must
 // not pass any, because the files belong to the host, not to the caller.
 func Register(s *mcp.Server, client *jira.Client, uploadDirs ...string) {
+	RegisterWithUploads(s, client, defaultUploadConfig(), uploadDirs...)
+}
+
+func RegisterWithUploads(s *mcp.Server, client *jira.Client, cfg UploadConfig, uploadDirs ...string) {
 	s.RegisterTool(mcp.Tool{
 		Name:        "jira_search",
 		Description: "Busca issues no Jira usando uma consulta JQL. Retorna chave, tipo, status, responsável e resumo de cada issue encontrada.",
@@ -543,7 +547,7 @@ func Register(s *mcp.Server, client *jira.Client, uploadDirs ...string) {
 			Required: []string{"issue_key"},
 		},
 	}, contentTool(client, handleDownloadAttachment))
-	registerPlanning(s, client, uploadDirs)
+	registerPlanning(s, client, cfg, uploadDirs)
 }
 
 func AvailableToolNames() []string {

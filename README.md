@@ -34,7 +34,7 @@ Landing page e documentação: [docs-site](docs-site/README.md).
 | `jira_list_issue_link_types` | Tipos de vínculo configurados, com descrições nas duas direções |
 | `jira_list_issue_links` | Lista relações da issue |
 | `jira_create_issue_link`, `jira_update_issue_link`, `jira_delete_issue_link` | Gerenciam vínculos direcionais |
-| `jira_upload_attachment` | Anexa um arquivo de até 15 MiB, por caminho local (`path`) ou Base64 (`data` com `filename`) |
+| `jira_upload_attachment` | Anexa por caminho local (`path`, padrão de 100 MiB) ou Base64 (`data` com `filename`, até 15 MiB) |
 | `jira_move_issue` | Move para `destination: sprint` com `sprint_id` ou `destination: backlog` |
 | `jira_get_issue_changelog` | Histórico paginado com filtro opcional `field` por nome ou ID |
 | `jira_list_projects` | Lista projetos visíveis |
@@ -165,7 +165,7 @@ um filtro por conta ou site Jira.
     `jira_download_attachment` nela e reconecte o cliente.
 - **Envio de anexos**: `jira_upload_attachment` recebe exatamente um entre
   `path` e `data`. Com `path`, o próprio servidor lê o arquivo, por exemplo
-  `{"issue_key":"ABC-123","path":"/home/voce/anexos-jira/tela.png"}`, e
+  `{"issue_key":"ABC-123","path":"/home/voce/anexos-jira/tela.mp4"}`, e
   `filename` é opcional. Veja como [liberar uma pasta](#pastas-para-envio-de-anexos).
 
 Suporta tanto **Jira Cloud** (API v3, ADF para descrições/comentários, paginação
@@ -329,13 +329,63 @@ Em um arquivo de configuração de cliente MCP, escreva o caminho completo: `~` 
   o arquivo para uma delas antes de enviar. Não é preciso instalar uma skill.
 - O servidor não apaga o arquivo depois do envio.
 - O caminho real é conferido, então `..` e links simbólicos não saem da pasta.
-- São aceitos png, jpg/jpeg, gif, webp, pdf, txt, log, md, csv e json, até 15 MiB.
 - Arquivos e pastas ocultos, diretórios e arquivos especiais são recusados.
 - O modo remoto sempre recusa `path`, mesmo com a variável definida.
 
 O texto de uma issue pode tentar induzir o agente a anexar uma credencial. Use
-uma pasta dedicada a anexos, nunca a home ou a raiz de um projeto: o tipo é
-conferido pela extensão, não pelo conteúdo.
+uma pasta dedicada a anexos, nunca a home ou a raiz de um projeto. A verificação
+do formato não detecta credenciais.
+
+#### Tipos e tamanho dos anexos
+
+Desde a versão 1.5.0, a mesma lista vale para `path` e `data` (antes, `data`
+aceitava qualquer extensão). Se você mudar o nome com `filename`, tanto o nome
+real quanto o de destino precisam ser permitidos e ter o mesmo tipo MIME.
+
+| Categoria | Extensões padrão |
+|---|---|
+| Imagens | png, jpg, jpeg, gif, webp, heic, svg |
+| Vídeos | mp4, mov, webm, m4v |
+| Documentos | pdf, docx, xlsx, pptx, odt, ods |
+| Texto e dados | txt, log, md, csv, tsv, json, xml, yaml, yml, har |
+| Compactados | zip, gz, tar |
+
+Para acrescentar áudio e permitir gravações maiores, configure o ambiente do servidor:
+
+```bash
+export JIRA_MCP_UPLOAD_ADD_EXTENSIONS="wav:mp3"
+export JIRA_MCP_UPLOAD_MAX_MIB=200
+```
+
+Para aceitar **somente** PDF e PNG, use esta variável **no lugar** de `JIRA_MCP_UPLOAD_ADD_EXTENSIONS`:
+
+```bash
+export JIRA_MCP_UPLOAD_ALLOWED_EXTENSIONS="pdf:png"
+```
+
+Use `:` (`;` no Windows). `.PNG` e `png` são equivalentes. Definir as duas
+listas, deixar um item vazio ou usar uma extensão fora do catálogo impede a
+inicialização. Além dos padrões, o catálogo permite bmp, avif, heif, tif, tiff,
+mp3, wav, ogg, m4a, flac, avi, mkv, mpeg, 7z, rar, tgz, bz2, xz, zst, jsonl,
+ndjson, rtf, diff, patch, trace, text, pcap e pcapng. Extensões de scripts e
+executáveis não podem ser habilitadas. Revise dados sensíveis em arquivos HAR
+e logs antes de anexar.
+
+Antes do envio, o servidor compara a extensão com a assinatura do arquivo
+(`http.DetectContentType` e verificações por formato). Recusa assinaturas de
+executáveis, scripts com `#!` e formatos incompatíveis. Textos devem ser UTF-8.
+SVG aceita formas e texto estáticos, sem scripts, eventos, CSS ou referências;
+exporte como PNG se o desenho usar recursos não aceitos.
+
+Esses testes não substituem um antivírus. Scripts sem assinatura podem parecer
+texto comum. A inspeção não verifica cada arquivo de um ZIP nem garante que um
+documento ou vídeo esteja íntegro ou livre de conteúdo malicioso.
+
+`JIRA_MCP_UPLOAD_MAX_MIB` aceita inteiros de 1 a 512 (padrão: 100) por arquivo.
+`data` usa o menor valor entre esse limite e 15 MiB, medidos antes da codificação
+Base64. Prefira `path` para vídeos: os bytes ficam fora do contexto do modelo.
+O Jira pode aplicar um limite menor no envio (HTTP 413). Reinicie o servidor
+para atualizar os tipos e limites exibidos pelo cliente MCP.
 
 ### Servidor remoto multiusuário
 

@@ -124,6 +124,11 @@ func TestRunSetupWritesPrivateConfig(t *testing.T) {
 	if err := RunSetup(input, output); err != nil {
 		t.Fatal(err)
 	}
+	for _, example := range []string{"JIRA_MCP_UPLOAD_ADD_EXTENSIONS=wav", "JIRA_MCP_UPLOAD_ALLOWED_EXTENSIONS=pdf", "JIRA_MCP_UPLOAD_MAX_MIB=100"} {
+		if !strings.Contains(output.String(), example) {
+			t.Errorf("setup missing %s", example)
+		}
+	}
 	info, err := os.Stat(Path())
 	if err != nil {
 		t.Fatal(err)

@@ -80,17 +80,24 @@ func TestBinaryUploadsByPathOnlyFromConfiguredDirs(t *testing.T) {
 	}
 }
 
-func TestBinaryRejectsRelativeUploadDir(t *testing.T) {
+func TestBinaryRejectsInvalidUploadConfig(t *testing.T) {
 	binary := os.Getenv("JIRA_MCP_BINARY")
 	if binary == "" {
 		t.Skip("JIRA_MCP_BINARY is required for e2e tests")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, binary)
-	cmd.Env = append(os.Environ(), "JIRA_BASE_URL=http://127.0.0.1:1", "JIRA_DEPLOYMENT=cloud", "JIRA_EMAIL=e2e@example.com", "JIRA_API_TOKEN=e2e-token", "XDG_CONFIG_HOME="+t.TempDir(), "XDG_STATE_HOME="+t.TempDir(), "JIRA_MCP_UPLOAD_DIRS=relative")
-	output, err := cmd.CombinedOutput()
-	if err == nil || !strings.Contains(string(output), "must contain only absolute paths") {
-		t.Fatalf("err = %v, output = %s", err, output)
+	for setting, want := range map[string]string{
+		"JIRA_MCP_UPLOAD_DIRS=relative":       "must contain only absolute paths",
+		"JIRA_MCP_UPLOAD_ALLOWED_EXTENSIONS=": "JIRA_MCP_UPLOAD_ALLOWED_EXTENSIONS",
+		"JIRA_MCP_UPLOAD_ADD_EXTENSIONS=.EXE": "JIRA_MCP_UPLOAD_ADD_EXTENSIONS",
+		"JIRA_MCP_UPLOAD_MAX_MIB=0":           "JIRA_MCP_UPLOAD_MAX_MIB",
+	} {
+		cmd := exec.CommandContext(ctx, binary)
+		cmd.Env = append(os.Environ(), "JIRA_BASE_URL=http://127.0.0.1:1", "JIRA_DEPLOYMENT=cloud", "JIRA_EMAIL=e2e@example.com", "JIRA_API_TOKEN=e2e-token", "XDG_CONFIG_HOME="+t.TempDir(), "XDG_STATE_HOME="+t.TempDir(), setting)
+		output, err := cmd.CombinedOutput()
+		if err == nil || !strings.Contains(string(output), want) {
+			t.Fatalf("%s: err = %v, output = %s", setting, err, output)
+		}
 	}
 }

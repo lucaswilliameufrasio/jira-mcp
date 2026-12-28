@@ -2,6 +2,14 @@
 
 All notable changes to Jira MCP will be documented in this file.
 
+## [1.5.0] - 2026-12-28
+
+### Features
+
+- *(tools)* Support screen recordings, HAR files, archives and spreadsheets with configurable attachment types, MIME headers and upload limits. Local paths default to 100 MiB; Base64 remains capped at 15 MiB.
+- *(setup)* Show upload configuration examples. The extension policy now also applies to Base64 filenames.
+- *(security)* Check file signatures before upload, reject disguised executable headers and restrict SVG to static elements and attributes.
+
 ## [1.4.0] - 2026-12-27
 
 ### Bug Fixes

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"strconv"
 	"strings"
@@ -14,7 +15,21 @@ import (
 func (c *Client) UploadAttachment(key, filename string, data []byte) (*Attachment, error) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
-	part, err := writer.CreateFormFile("file", filename)
+	ext := UploadExtension(filename)
+	contentType := UploadContentType(ext)
+	if contentType == "" {
+		return nil, fmt.Errorf("tipo de arquivo não permitido")
+	}
+	if !matchesUpload(ext, data) {
+		if ext == "svg" {
+			return nil, fmt.Errorf("conteúdo SVG inválido ou não permitido; use SVG estático sem scripts, eventos, estilos ou referências")
+		}
+		return nil, fmt.Errorf("conteúdo incompatível com .%s ou potencialmente executável; confira o formato", ext)
+	}
+	part, err := writer.CreatePart(textproto.MIMEHeader{
+		"Content-Disposition": {multipart.FileContentDisposition("file", filename)},
+		"Content-Type":        {contentType},
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -43,6 +58,9 @@ func (c *Client) UploadAttachment(key, filename string, data []byte) (*Attachmen
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusRequestEntityTooLarge {
+		return nil, &APIError{StatusCode: resp.StatusCode, Body: "o Jira recusou o anexo por exceder o limite de tamanho; reduza o arquivo ou confira o limite da instância"}
+	}
 	if resp.StatusCode >= 300 {
 		return nil, &APIError{StatusCode: resp.StatusCode, RetryAfter: resp.Header.Get("Retry-After"), Body: "envio do anexo recusado"}
 	}
