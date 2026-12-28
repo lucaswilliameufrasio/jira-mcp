@@ -20,15 +20,22 @@ import (
 
 // fileMarker is synthetic content that must never appear in an error.
 const fileMarker = "synthetic-file-content"
+const mp4Marker = "\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp42"
+const pngMarker = "\x89PNG\r\n\x1a\n" + fileMarker
 
 type uploadFixture struct {
-	session  *sdk.ClientSession
-	requests atomic.Int32
-	filename string
-	content  []byte
+	session     *sdk.ClientSession
+	requests    atomic.Int32
+	filename    string
+	contentType string
+	content     []byte
 }
 
 func newUploadFixture(t *testing.T, dirs ...string) *uploadFixture {
+	return configuredUploadFixture(t, defaultUploadConfig(), dirs...)
+}
+
+func configuredUploadFixture(t *testing.T, cfg UploadConfig, dirs ...string) *uploadFixture {
 	t.Helper()
 	fixture := &uploadFixture{}
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +47,7 @@ func newUploadFixture(t *testing.T, dirs ...string) *uploadFixture {
 		}
 		defer func() { _ = file.Close() }()
 		fixture.filename = header.Filename
+		fixture.contentType = header.Header.Get("Content-Type")
 		if fixture.content, err = io.ReadAll(file); err != nil {
 			t.Error(err)
 		}
@@ -49,7 +57,7 @@ func newUploadFixture(t *testing.T, dirs ...string) *uploadFixture {
 	client := jira.NewClient(jira.Config{BaseURL: api.URL, BearerToken: "fixture"})
 	host := httptest.NewServer(mcp.NewHTTPHandler(func(*http.Request) *mcp.Server {
 		server := mcp.NewServer("jira", "test")
-		Register(server, client, dirs...)
+		RegisterWithUploads(server, client, cfg, dirs...)
 		return server
 	}))
 	t.Cleanup(host.Close)
@@ -92,7 +100,14 @@ func writeUploadFile(t *testing.T, parts ...string) string {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(fileMarker), 0o600); err != nil {
+	content := fileMarker
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mp4":
+		content = mp4Marker
+	case ".png":
+		content = pngMarker
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path
@@ -123,7 +138,7 @@ func TestUploadByPathSendsFile(t *testing.T) {
 			if isError || !strings.Contains(text, "ID: 42") {
 				t.Fatal(text)
 			}
-			if fixture.filename != tc.want || string(fixture.content) != fileMarker {
+			if fixture.filename != tc.want || string(fixture.content) != pngMarker {
 				t.Fatalf("Jira received %q with %d bytes", fixture.filename, len(fixture.content))
 			}
 		})
@@ -132,8 +147,9 @@ func TestUploadByPathSendsFile(t *testing.T) {
 
 func TestUploadByPathAcceptsCommonTypes(t *testing.T) {
 	dir := t.TempDir()
-	for _, extension := range uploadExtensions {
-		if _, _, err := readUploadFile(writeUploadFile(t, dir, "file"+extension), []string{dir}); err != nil {
+	cfg := defaultUploadConfig()
+	for _, extension := range cfg.extensions {
+		if _, _, err := cfg.readUploadFile(writeUploadFile(t, dir, "file."+extension), []string{dir}); err != nil || jira.UploadContentType(extension) == "" {
 			t.Errorf("%s: %v", extension, err)
 		}
 	}
@@ -146,7 +162,7 @@ func TestUploadByPathFollowsLinksOnlyInsideAllowedDirs(t *testing.T) {
 	link := symlink(t, inside, filepath.Join(allowed, "link.txt"))
 	linkedDir := symlink(t, allowed, filepath.Join(base, "linked-dir"))
 
-	name, _, err := readUploadFile(link, []string{linkedDir})
+	name, _, err := defaultUploadConfig().readUploadFile(link, []string{linkedDir})
 	if err != nil || name != "real.png" {
 		t.Fatalf("name = %q, err = %v", name, err)
 	}
@@ -185,6 +201,8 @@ func TestUploadByPathRefusals(t *testing.T) {
 		"allowed dir itself":   {map[string]any{"path": allowed}, "diretório"},
 		"no extension":         {map[string]any{"path": key}, "tipo de arquivo"},
 		"unsupported type":     {map[string]any{"path": pem}, "tipo de arquivo"},
+		"script":               {map[string]any{"path": writeUploadFile(t, allowed, "run.sh"), "filename": "safe.mp4"}, "tipo de arquivo"},
+		"inline script":        {map[string]any{"data": "YQ==", "filename": "run.SH"}, "tipo de arquivo"},
 		"unsupported filename": {map[string]any{"path": image, "filename": "run.exe"}, "tipo de arquivo"},
 		"filename with path":   {map[string]any{"path": image, "filename": "../a.png"}, "sem caminho"},
 	}
@@ -214,8 +232,8 @@ func TestUploadByPathRefusals(t *testing.T) {
 func TestUploadByPathHidesWhetherOutsideFileExists(t *testing.T) {
 	base := t.TempDir()
 	allowed := filepath.Dir(writeUploadFile(t, base, "allowed", "ok.png"))
-	_, _, existing := readUploadFile(writeUploadFile(t, base, "outside.txt"), []string{allowed})
-	_, _, missing := readUploadFile(filepath.Join(base, "missing.txt"), []string{allowed})
+	_, _, existing := defaultUploadConfig().readUploadFile(writeUploadFile(t, base, "outside.txt"), []string{allowed})
+	_, _, missing := defaultUploadConfig().readUploadFile(filepath.Join(base, "missing.txt"), []string{allowed})
 	if existing == nil || missing == nil || existing.Error() != missing.Error() {
 		t.Fatalf("existing = %v, missing = %v", existing, missing)
 	}
@@ -230,26 +248,29 @@ func TestUploadByPathIsDisabledWithoutConfiguredDirs(t *testing.T) {
 func TestUploadByPathIgnoresMissingConfiguredDir(t *testing.T) {
 	path := writeUploadFile(t, t.TempDir(), "ok.png")
 	missing := filepath.Join(t.TempDir(), "missing")
-	if _, _, err := readUploadFile(path, []string{missing}); err == nil {
+	if _, _, err := defaultUploadConfig().readUploadFile(path, []string{missing}); err == nil {
 		t.Fatal("expected refusal when the only configured directory is missing")
 	}
-	if _, _, err := readUploadFile(path, []string{missing, filepath.Dir(path)}); err != nil {
+	if _, _, err := defaultUploadConfig().readUploadFile(path, []string{missing, filepath.Dir(path)}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestUploadByPathSizeLimit(t *testing.T) {
-	path := writeUploadFile(t, t.TempDir(), "large.log")
-	fixture := newUploadFixture(t, filepath.Dir(path))
-	// Sparse file: the size is known without writing 15 MiB.
-	if err := os.Truncate(path, maxInlineAttachmentBytes+1); err != nil {
+	path := writeUploadFile(t, t.TempDir(), "large.mp4")
+	cfg := testUploadConfig(t, UploadMaxEnv, "16")
+	fixture := configuredUploadFixture(t, cfg, filepath.Dir(path))
+	if cfg.dataLimit() != 15*mib || cfg.maxBytes != 16*mib {
+		t.Fatal("unexpected limits")
+	}
+	if err := os.Truncate(path, int64(cfg.maxBytes)+1); err != nil {
 		t.Fatal(err)
 	}
-	fixture.expectRefusal(t, map[string]any{"path": path}, "15 MiB")
-	if err := os.Truncate(path, maxInlineAttachmentBytes); err != nil {
+	fixture.expectRefusal(t, map[string]any{"path": path}, "16 MiB")
+	if err := os.Truncate(path, int64(cfg.maxBytes)); err != nil {
 		t.Fatal(err)
 	}
-	if text, isError := fixture.upload(t, map[string]any{"path": path}); isError || len(fixture.content) != maxInlineAttachmentBytes {
+	if text, isError := fixture.upload(t, map[string]any{"path": path}); isError || len(fixture.content) != cfg.maxBytes {
 		t.Fatalf("upload at limit: %s (%d bytes)", text, len(fixture.content))
 	}
 }

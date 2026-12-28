@@ -17,8 +17,8 @@ Fonte: pedido do usuário, 2026-12-23.
 - Sem pasta configurada, `path` é recusado.
 - O caminho real é resolvido antes de conferir a pasta.
 - Arquivo oculto, diretório e arquivo não regular são recusados.
-- Tipos aceitos: png, jpg/jpeg, gif, webp, pdf, txt, log, md, csv e json.
-- O limite de 15 MiB é conferido antes da leitura.
+- A lista de extensões vale para os dois modos e para o nome de destino.
+- O tamanho é conferido antes e durante a leitura e após decodificar Base64.
 - Erros não incluem conteúdo de arquivo nem credencial.
 
 ## Decisões locais
@@ -47,11 +47,24 @@ Fonte: pedido do usuário, 2026-12-23.
   arquivo pedido pelo usuário. A orientação chega a qualquer cliente MCP com o
   valor configurado, o que uma skill estática não faria. O erro de pasta repete a
   orientação. Fonte: pedido do usuário.
-- **`data` não muda**: continua sem restrição de tipo, pois não acessa o disco.
+- **Revisão de 2026-12-28 (pedido do usuário):** para que scripts não possam
+  ser habilitados nem por configuração, só admitimos extensões de um catálogo
+  com MIME explícito. Uma lista de bloqueio deixaria passar scripts desconhecidos.
+  `JIRA_MCP_UPLOAD_ALLOWED_EXTENSIONS` e `JIRA_MCP_UPLOAD_ADD_EXTENSIONS` são
+  alternativas exclusivas para não ampliar uma restrição por engano.
+- **Limites locais:** `JIRA_MCP_UPLOAD_MAX_MIB` controla o envio (100 MiB por
+  padrão, até 512 porque o multipart fica em memória). `data` também respeita
+  o teto anterior de 15 MiB pelo custo no contexto e no transporte MCP.
+  O Jira aplica seu próprio limite no POST; não exigimos uma consulta adicional.
+
+- **Inspeção antes do POST:** `http.DetectContentType` e verificações específicas
+  confirmam assinaturas sem executar conversores. A extensão define o MIME e
+  renomear não pode mudar o tipo. SVG aceita apenas elementos e atributos
+  estáticos revisados. O servidor recusa o arquivo em vez de reescrevê-lo.
 
 ## Limites conhecidos
 
-- O tipo é conferido pela extensão, não pelo conteúdo. Uma credencial já copiada
+- A inspeção de formato não detecta segredos nem substitui antivírus. Uma credencial já copiada
   para a pasta permitida com nome `.txt` seria aceita, assim como um hard link.
   Use uma pasta dedicada a anexos, e não a home ou a raiz de um projeto.
 - Um agente com acesso ao shell pode copiar um arquivo para a pasta permitida.

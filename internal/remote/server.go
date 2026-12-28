@@ -107,6 +107,10 @@ type accessSession struct {
 }
 
 func New(cfg Config) (*Server, error) {
+	uploads, err := tools.LoadUploadConfig()
+	if err != nil {
+		return nil, err
+	}
 	if cfg.AtlassianAuthURL == "" {
 		cfg.AtlassianAuthURL = "https://auth.atlassian.com"
 	}
@@ -165,7 +169,7 @@ func New(cfg Config) (*Server, error) {
 				}
 			})
 		}
-		tools.Register(server, client)
+		tools.RegisterWithUploads(server, client, uploads)
 		return server
 	})
 	s.mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {

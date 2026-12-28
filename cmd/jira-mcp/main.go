@@ -108,6 +108,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	uploads, err := tools.LoadUploadConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "[jira-mcp] upload configuration error:", err)
+		os.Exit(1)
+	}
 	client := jira.NewClient(cfg)
 	server := mcp.NewServerWithTools("jira-mcp", version, enabled)
 	retention, err := audit.ParseRetention(strings.TrimSpace(os.Getenv("JIRA_MCP_AUDIT_RETENTION")))
@@ -130,7 +135,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "[jira-mcp] audit event could not be stored")
 		}
 	})
-	tools.Register(server, client, uploadDirs...)
+	tools.RegisterWithUploads(server, client, uploads, uploadDirs...)
 	if strings.TrimSpace(os.Getenv("JIRA_MCP_WEB")) != "" {
 		fmt.Fprintln(os.Stderr, "[jira-mcp] JIRA_MCP_WEB no longer starts the panel; run `jira-mcp console`")
 	}

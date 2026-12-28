@@ -176,6 +176,13 @@ func RunSetup(in io.Reader, out io.Writer) error {
 		return err
 	}
 	_, _ = fmt.Fprintf(out, "\nSaved connection to %s (permissions: owner read/write only).\n", path)
+	_, _ = fmt.Fprintf(out, `
+Optional attachment settings in the MCP server environment (restart after changes):
+  %s: absolute local folders for path uploads.
+  %s=wav%cmp3 adds formats OR %s=pdf%cpng replaces the list.
+  %s=100 sets the file limit in MiB (1–512, default 100; Base64 capped at 15).
+File signatures are checked. SVG must be static. Jira may enforce a smaller limit.
+`, tools.UploadDirsEnv, tools.UploadExtraEnv, filepath.ListSeparator, tools.UploadExtensionsEnv, filepath.ListSeparator, tools.UploadMaxEnv)
 
 	targets := detectedInstallTargets()
 	if len(targets) == 0 {
